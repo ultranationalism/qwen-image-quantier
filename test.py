@@ -4,6 +4,7 @@ import torch
 import torch.nn as nn
 import functools
 from typing import List, Union, Tuple
+
 def apply_rotary_emb_qwen(
     x: torch.Tensor,
     freqs_cis: Union[torch.Tensor, Tuple[torch.Tensor]],

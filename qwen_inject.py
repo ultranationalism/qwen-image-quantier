@@ -1,3 +1,7 @@
+import importlib
+import sys
+from types import ModuleType
+
 import torch
 import torch.nn as nn
 import functools
@@ -128,3 +132,30 @@ class QwenEmbedRopeReal(nn.Module):
         total_sin = total_sin.reshape(seq_lens, -1).contiguous()
 
         return total_cos, total_sin
+
+def monkey_patch_qwen_rope():
+    # 2. 拿到官方模块
+    import diffusers.models.transformers.transformer_qwenimage as official_mod
+
+    # 如果已经被 import 过，需要重新加载一下，让补丁生效
+    importlib.reload(official_mod)
+
+    # 3. 替换符号
+    setattr(official_mod, "QwenEmbedRope",       QwenEmbedRopeReal)
+    setattr(official_mod, "apply_rotary_emb_qwen", apply_rotary_emb_qwen)
+
+    # 4. 写回 sys.modules，使后续 import 都拿到已 Patch 的版本
+    sys.modules["diffusers.models.transformers.transformer_qwenimage"] = official_mod
+       
+
+if __name__ == "__main__":
+    # 演示：patch -> 测试
+    monkey_patch_qwen_rope()
+
+    from diffusers.models.transformers.transformer_qwenimage import (
+        QwenEmbedRope, apply_rotary_emb_qwen,QwenImageTransformer2DModel
+    )
+    print("QwenEmbedRope =", QwenEmbedRope)
+    print("apply_rotary_emb_qwen =", apply_rotary_emb_qwen)
+    model = QwenImageTransformer2DModel(1,1,1,1,1,1,1)
+    print(type(model.pos_embed))
