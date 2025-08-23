@@ -24,6 +24,8 @@ from config import (
     get_int8_config,
     set_quant_config_attr,
 )
+from qwen_inject import monkey_patch_qwen_rope
+monkey_patch_qwen_rope()
 from diffusers import DiffusionPipeline, FluxPipeline, StableDiffusion3Pipeline, QwenImagePipeline
 from onnx_utils.export import generate_fp8_scales, modelopt_export_sd
 from utils import check_lora, filter_func, fp8_mha_disable, load_calib_prompts, quantize_lvl
