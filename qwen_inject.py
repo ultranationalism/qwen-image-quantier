@@ -44,10 +44,10 @@ class QwenEmbedRopeReal(nn.Module):
         # 预计算所有位置的cos/sin值
         pos_cos, pos_sin = self._precompute_freqs(pos_index)
         neg_cos, neg_sin = self._precompute_freqs(neg_index)
-        self.register_buffer("pos_cos", torch.cat(pos_cos, dim=1).to(torch.bfloat16), persistent=False)
-        self.register_buffer("pos_sin", torch.cat(pos_sin, dim=1).to(torch.bfloat16), persistent=False)
-        self.register_buffer("neg_cos", torch.cat(neg_cos, dim=1).to(torch.bfloat16), persistent=False)
-        self.register_buffer("neg_sin", torch.cat(neg_sin, dim=1).to(torch.bfloat16), persistent=False)
+        self.register_buffer("pos_cos", torch.cat(pos_cos, dim=1).float(), persistent=False)
+        self.register_buffer("pos_sin", torch.cat(pos_sin, dim=1).float(), persistent=False)
+        self.register_buffer("neg_cos", torch.cat(neg_cos, dim=1).float(), persistent=False)
+        self.register_buffer("neg_sin", torch.cat(neg_sin, dim=1).float(), persistent=False)
         
         # 缓存
         self.rope_cache = {}
@@ -95,7 +95,7 @@ class QwenEmbedRopeReal(nn.Module):
         # 文本位置编码 (cos, sin)
         txt_cos = self.pos_cos[max_vid_index: max_vid_index + max_len]
         txt_sin = self.pos_sin[max_vid_index: max_vid_index + max_len]
-        txt_freqs = (txt_cos, txt_sin)
+        txt_freqs = (txt_cos.to(torch.bfloat16), txt_sin.to(torch.bfloat16))
 
         return vid_freqs, txt_freqs
 
@@ -138,8 +138,8 @@ class QwenEmbedRopeReal(nn.Module):
         w_sin = w_sin.view(1, 1, width, -1).expand(frame, height, width, -1)
 
         # 5. 拼接并展平
-        total_cos = torch.cat([frame_cos, h_cos, w_cos], dim=-1).reshape(seq_len, -1)
-        total_sin = torch.cat([frame_sin, h_sin, w_sin], dim=-1).reshape(seq_len, -1)
+        total_cos = torch.cat([frame_cos, h_cos, w_cos], dim=-1).reshape(seq_len, -1).to(torch.bfloat16)
+        total_sin = torch.cat([frame_sin, h_sin, w_sin], dim=-1).reshape(seq_len, -1).to(torch.bfloat16)
 
         return total_cos.contiguous(), total_sin.contiguous()
 

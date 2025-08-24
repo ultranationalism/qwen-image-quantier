@@ -116,7 +116,7 @@ def get_int8_config(
         if isinstance(module, torch.nn.Linear):
             if (
                 (quant_level >= 2 and "ff.net" in name)
-                or (quant_level >= 2.5 and ("to_q" in name or "to_k" in name or "to_v" in name))
+                or (quant_level >= 2.5 and ("to_q" in name or "to_k" in name or "to_v" in name or "add_q_proj" in name or "add_k_proj" in name or "add_v_proj" in name ))
                 or quant_level == 3
             ):
                 quant_config["quant_cfg"][w_name] = {

@@ -38,6 +38,8 @@ from pathlib import Path
 import onnx
 import onnx_graphsurgeon as gs
 import torch
+from qwen_inject import monkey_patch_qwen_rope
+monkey_patch_qwen_rope()
 from diffusers.models.transformers import FluxTransformer2DModel, SD3Transformer2DModel,QwenImageTransformer2DModel
 from diffusers.models.unets import UNet2DConditionModel
 from torch.onnx import export as onnx_export
@@ -253,7 +255,8 @@ def _gen_dummy_inp_and_dyn_shapes_flux(backbone, min_bs=1, opt_bs=1):
     return dummy_input, dynamic_shapes
 
 def _gen_dummy_inp_and_dyn_shapes_qwen(backbone, min_bs=1, opt_bs=1):
-    assert isinstance(backbone, QwenImageTransformer2DModel)
+    cls = backbone.__class__
+    assert cls.__name__ == "QwenImageTransformer2DModel"
     cfg = backbone.config
 
     latent_seq_len = 4096
