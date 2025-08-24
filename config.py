@@ -92,7 +92,6 @@ NVFP4_FP8_MHA_FLUX_CONFIG = {
     "algorithm": {"method": "svdquant", "lowrank": 32},
 }
 
-
 def get_int8_config(
     model,
     quant_level=3,
@@ -123,33 +122,11 @@ def get_int8_config(
                 quant_config["quant_cfg"][w_name] = {
                     "num_bits": 8,
                     "axis": 0,
-                    "calibrator": (
-                        PercentileCalibrator,
-                        (),
-                        {
-                            "num_bits": 8,
-                            "axis": 0,  # 必须与量化器一致！
-                            "percentile": percentile,
-                            "total_step": num_inference_steps,
-                            "collect_method": collect_method,
-                        },
-                    ),
-
                 }
                 quant_config["quant_cfg"][i_name] = {
                     "num_bits": 8,
                     "axis": -1,
-                "calibrator": (
-                    PercentileCalibrator,
-                    (),
-                    {
-                        "num_bits": 8,
-                        "axis": -1,
-                        "percentile": percentile,
-                        "total_step": num_inference_steps,
-                        "collect_method": collect_method,
-                    },
-                ),
+                    
 
                 }
         elif isinstance(module, torch.nn.Conv2d):
@@ -173,6 +150,75 @@ def get_int8_config(
                 ),
             }
     return quant_config
+
+# def get_int8_config(
+#     model,
+#     quant_level=3,
+#     percentile=1.0,
+#     num_inference_steps=20,
+#     collect_method="global_min",
+# ):
+#     quant_config: dict[str, dict[str, Any]] = {
+#         "quant_cfg": {
+#             "*output_quantizer": {"enable": False},
+#             "default": {"enable": False},
+#         }
+#     }
+#     for name, module in model.named_modules():
+#         w_name = f"{name}*weight_quantizer"
+#         i_name = f"{name}*input_quantizer"
+
+#         if w_name in quant_config["quant_cfg"] or i_name in quant_config["quant_cfg"]:
+#             continue
+#         if filter_func(name):
+#             continue
+#         if isinstance(module, torch.nn.Linear):
+#             if (
+#                 (quant_level >= 2 and "ff.net" in name)
+#                 or (quant_level >= 2.5 and ("to_q" in name or "to_k" in name or "to_v" in name))
+#                 or quant_level == 3
+#             ):
+#                 quant_config["quant_cfg"][w_name] = {
+#                     "num_bits": 8,
+#                     "axis": 0,
+#                 }
+#                 quant_config["quant_cfg"][i_name] = {
+#                     "num_bits": 8,
+#                     "axis": -1,
+#                 "calibrator": (
+#                     PercentileCalibrator,
+#                     (),
+#                     {
+#                         "num_bits": 8,
+#                         "axis": -1,
+#                         "percentile": percentile,
+#                         "total_step": num_inference_steps,
+#                         "collect_method": collect_method,
+#                     },
+#                 ),
+
+#                 }
+#         elif isinstance(module, torch.nn.Conv2d):
+#             quant_config["quant_cfg"][w_name] = {
+#                 "num_bits": 8,
+#                 "axis": 0,
+#             }
+#             quant_config["quant_cfg"][i_name] = {
+#                 "num_bits": 8,
+#                 "axis": None,
+#                 "calibrator": (
+#                     PercentileCalibrator,
+#                     (),
+#                     {
+#                         "num_bits": 8,
+#                         "axis": None,
+#                         "percentile": percentile,
+#                         "total_step": num_inference_steps,
+#                         "collect_method": collect_method,
+#                     },
+#                 ),
+#             }
+#     return quant_config
 
 
 def get_fp4_config(model, fp4_linear_only=False):

@@ -26,7 +26,7 @@ from config import (
 )
 from qwen_inject import monkey_patch_qwen_rope
 monkey_patch_qwen_rope()
-from diffusers import DiffusionPipeline, FluxPipeline, StableDiffusion3Pipeline, QwenImagePipeline
+from diffusers import DiffusionPipeline, FluxPipeline, StableDiffusion3Pipeline, QwenImagePipeline, StableDiffusionPipeline
 from onnx_utils.export import generate_fp8_scales, modelopt_export_sd
 from utils import check_lora, filter_func, fp8_mha_disable, load_calib_prompts, quantize_lvl
 
@@ -39,7 +39,9 @@ MODEL_ID: dict[str, str] = {
     "sd3-medium": "stabilityai/stable-diffusion-3-medium-diffusers",
     "flux-dev": "black-forest-labs/FLUX.1-dev",
     "flux-schnell": "black-forest-labs/FLUX.1-schnell",
-    "qwen-image": "Qwen/Qwen-Image"
+    "qwen-image": "Qwen/Qwen-Image",
+    "sd-1.5": "sd-legacy/stable-diffusion-v1-5"
+
 }
 
 # Additional model-specific arguments for calibration
@@ -85,6 +87,9 @@ def create_pipeline(
         return DiffusionPipeline.from_pretrained(
             model_path,
             torch_dtype=torch_dtype,cache_dir="/hy-tmp/huggingface/hub")
+    elif model_name == "sd-1.5":
+        return StableDiffusionPipeline.from_pretrained(model_path, torch_dtype=torch.float16,variant="fp16")
+
     else:
         # Example for stable-diffusion-based models
         return DiffusionPipeline.from_pretrained(
@@ -132,7 +137,7 @@ def parse_args() -> argparse.Namespace:
         "--model",
         type=str,
         default="flux-dev",
-        choices=["sdxl-1.0", "sdxl-turbo", "sd3-medium", "flux-dev", "flux-schnell","qwen-image"],
+        choices=["sdxl-1.0", "sdxl-turbo", "sd3-medium", "flux-dev", "flux-schnell","qwen-image","sd-1.5"],
         help="Which model to load and quantize.",
     )
     parser.add_argument(
