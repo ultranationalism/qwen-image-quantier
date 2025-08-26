@@ -15,7 +15,27 @@
 # limitations under the License.
 
 export HF_ENDPOINT=https://hf-mirror.com
-export HF_HONE= /hy-tmp
+export HF_HONE=/root/autodl-tmp
+export MODELSCOPE_CACHE=/root/autodl-tmp
+export TRITON_CACHE_DIR=/root/autodl-tmp/.triton
+# 设置 Triton 缓存目录
+export TRITON_CACHE_DIR=/root/autodl-tmp/.triton
+
+# 设置 PyTorch 缓存目录
+export TORCH_HOME=/root/autodl-tmp/.torch
+
+# 设置 Hugging Face 缓存目录
+export HF_HOME=/root/autodl-tmp/.huggingface
+
+# 设置一般的缓存目录
+export XDG_CACHE_HOME=/root/autodl-tmp/.cache
+
+# 设置 Python 临时文件目录
+export TMPDIR=/root/autodl-tmp/tmp
+
+# 设置 ONNX 临时目录（如果需要）
+export ONNX_TEMP_DIR=/root/autodl-tmp/onnx_temp
+
 set -e
 set -x
 
@@ -53,12 +73,12 @@ quant_level=3
 
 
 cleaned_m="${model//\//-}"
-curt_exp="/hy-tmp/${cleaned_m}_${quant_level}_${format}"
+curt_exp="/root/autodl-tmp/${cleaned_m}_${quant_level}_${format}"
 echo "=====>Processing $curt_exp"
 if [ "$format" == "fp8" ]; then
     python quantize.py --model "$model" --format "$format" --batch-size 2 --calib-size 128 --quant-level 3.0 --n-steps 20 --quantized-torch-ckpt-save-path "$curt_exp".pt --collect-method default --onnx-dir "$curt_exp".onnx
 else
-    python quantize.py --model "$model" --format "$format" --batch-size 2 --calib-size 32 --collect-method "min-max" --percentile 1.0 --alpha 0.5 --quant-level "$quant_level" --n-steps 25 --quantized-torch-ckpt-save-path "$curt_exp".pt --onnx-dir "$curt_exp".onnx --quant-algo "smoothquant" --model-dtype BFloat16 --trt-high-precision-dtype BFloat16
+    python quantize.py --model "$model" --format "$format" --batch-size 2 --calib-size 32 --collect-method "min-max" --percentile 1.0 --alpha 0.5 --quant-level "$quant_level" --n-steps 25 --quantized-torch-ckpt-save-path "$curt_exp".pt --onnx-dir "$curt_exp".onnx --quant-algo "smoothquant" --model-dtype BFloat16 --trt-high-precision-dtype BFloat16 --restore-from "$curt_exp".pt
 fi
 
 echo "=====>Exported to ONNX model."

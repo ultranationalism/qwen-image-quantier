@@ -27,6 +27,7 @@ from config import (
 from qwen_inject import monkey_patch_qwen_rope
 monkey_patch_qwen_rope()
 from diffusers import DiffusionPipeline, FluxPipeline, StableDiffusion3Pipeline, QwenImagePipeline, StableDiffusionPipeline
+from modelscope import DiffusionPipeline
 from onnx_utils.export import generate_fp8_scales, modelopt_export_sd
 from utils import check_lora, filter_func, fp8_mha_disable, load_calib_prompts, quantize_lvl
 
@@ -86,7 +87,7 @@ def create_pipeline(
     elif model_name == "qwen-image":
         return DiffusionPipeline.from_pretrained(
             model_path,
-            torch_dtype=torch_dtype,cache_dir="/hy-tmp/huggingface/hub")
+            torch_dtype=torch_dtype,cache_dir="/root/autodl-tmp/huggingface/hub")
     elif model_name == "sd-1.5":
         return StableDiffusionPipeline.from_pretrained(model_path, torch_dtype=torch.float16,variant="fp16")
 
