@@ -258,7 +258,7 @@ def monkey_patch_qwen_rope():
     # 3. 替换符号
     setattr(official_mod, "QwenEmbedRope",       QwenEmbedRopeReal)
     setattr(official_mod, "apply_rotary_emb_qwen", apply_rotary_emb_qwen)
-    setattr(official_mod.QwenImageTransformer2DModel, "forward", forward_patched)
+    # setattr(official_mod.QwenImageTransformer2DModel, "forward", forward_patched)
 
     # 4. 写回 sys.modules，使后续 import 都拿到已 Patch 的版本
     sys.modules["diffusers.models.transformers.transformer_qwenimage"] = official_mod

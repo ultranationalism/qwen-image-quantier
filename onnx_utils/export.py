@@ -97,8 +97,8 @@ MODEL_ID_TO_DYNAMIC_AXES = {
         "encoder_hidden_states": {0: "batch_size", 1: "text_sequence_length"},
         "encoder_hidden_states_mask": {0: "batch_size", 1: "text_sequence_length"},
         "timestep": {0: "batch_size"},
-        # "img_shapes": {0: "batch_size"},  # List of tuples, not dynamic
-        # "txt_seq_lens": {0: "batch_size"},  # List of lengths, not dynamic
+        "img_shapes": {0: "frame", 1: "height",2:"width"},  # List of tuples, not dynamic
+        "txt_seq_lens": {1: "text_sequence_length"},  # List of lengths, not dynamic
         "latent": {0: "batch_size", 1: "sequence_length"},
     },
 }
@@ -266,8 +266,8 @@ def _gen_dummy_inp_and_dyn_shapes_qwen(backbone, min_bs=1, opt_bs=1):
     text_seq_len_min = 20
     text_seq_len_opt = 25
     joint_attention_dim = cfg.joint_attention_dim  # 3584
-    img_shapes=[(1, 64, 64)]* min_bs  # (frame, height, width) for a single image
-    txt_seq_lens= [text_seq_len_min]* min_bs
+    img_shapes=[(1, 64, 64)]  # (frame, height, width) for a single image
+    txt_seq_lens= [text_seq_len_min]
     dtype = backbone.dtype
     dummy_input = {
         "hidden_states": torch.randn(min_bs, latent_seq_len, latent_dim, dtype=dtype),
