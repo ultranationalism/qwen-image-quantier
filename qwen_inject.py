@@ -154,7 +154,7 @@ def forward_patched(
         timestep: torch.LongTensor = None,
         img_shapes: Optional[List[Tuple[int, int, int]]] = None,
         txt_seq_lens: Optional[List[int]] = None,
-        guidance: torch.Tensor = None,  # TODO: this should probably be removed
+        guidance: bool = True,  # TODO: this should probably be removed
         attention_kwargs: Optional[Dict[str, Any]] = None,
         return_dict: bool = True,
     ) -> Union[torch.Tensor, Transformer2DModelOutput]:
@@ -202,18 +202,21 @@ def forward_patched(
         encoder_hidden_states = self.txt_norm(encoder_hidden_states)
         encoder_hidden_states = self.txt_in(encoder_hidden_states)
 
-        if guidance is not None:
-            guidance = guidance.to(hidden_states.dtype) * 1000
+        # if guidance is not None:
+        #     guidance = guidance.to(hidden_states.dtype) * 1000
 
         temb = (
             self.time_text_embed(timestep, hidden_states)
-            if guidance is None
-            else self.time_text_embed(timestep, guidance, hidden_states)
+            # if guidance is None
+            # else self.time_text_embed(timestep, guidance, hidden_states)
         )
-        if not torch.compiler.is_compiling():
-            image_rotary_emb = self.pos_embed(img_shapes, txt_seq_lens, device=hidden_states.device)
+        if guidance :
+            image_rotary_emb = (
+                (img_shapes[0], img_shapes[1]),          
+                (txt_seq_lens[0], txt_seq_lens[1])       
+            )
         else:
-            image_rotary_emb =(img_shapes,txt_seq_lens)
+            image_rotary_emb = self.pos_embed(img_shapes, txt_seq_lens, device=hidden_states.device)
 
         for index_block, block in enumerate(self.transformer_blocks):
             if torch.is_grad_enabled() and self.gradient_checkpointing:
