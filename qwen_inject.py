@@ -198,7 +198,6 @@ def forward_patched(
                 )
 
         hidden_states = self.img_in(hidden_states)
-        patch_txt_seq_lens=[encoder_hidden_states.shape[1]]
         timestep = timestep.to(hidden_states.dtype)
         encoder_hidden_states = self.txt_norm(encoder_hidden_states)
         encoder_hidden_states = self.txt_in(encoder_hidden_states)
@@ -211,8 +210,10 @@ def forward_patched(
             if guidance is None
             else self.time_text_embed(timestep, guidance, hidden_states)
         )
-
-        image_rotary_emb = self.pos_embed(img_shapes, patch_txt_seq_lens, device=hidden_states.device)
+        if not torch.compiler.is_compiling():
+            image_rotary_emb = self.pos_embed(img_shapes, txt_seq_lens, device=hidden_states.device)
+        else:
+            image_rotary_emb =(img_shapes,txt_seq_lens)
 
         for index_block, block in enumerate(self.transformer_blocks):
             if torch.is_grad_enabled() and self.gradient_checkpointing:
@@ -258,7 +259,7 @@ def monkey_patch_qwen_rope():
     # 3. 替换符号
     setattr(official_mod, "QwenEmbedRope",       QwenEmbedRopeReal)
     setattr(official_mod, "apply_rotary_emb_qwen", apply_rotary_emb_qwen)
-    # setattr(official_mod.QwenImageTransformer2DModel, "forward", forward_patched)
+    setattr(official_mod.QwenImageTransformer2DModel, "forward", forward_patched)
 
     # 4. 写回 sys.modules，使后续 import 都拿到已 Patch 的版本
     sys.modules["diffusers.models.transformers.transformer_qwenimage"] = official_mod
