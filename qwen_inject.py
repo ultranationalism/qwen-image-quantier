@@ -19,19 +19,20 @@ def apply_rotary_emb_qwen(
     """
     Apply rotary embeddings to input tensors using the given frequency tensor.
     """
-    cos, sin = freqs_cis                    # [S, D//2]
-    cos = cos[None, :, None, :].to(x.device)   # [1, S, 1, D//2]
-    sin = sin[None, :, None, :].to(x.device)   # [1, S, 1, D//2]
+    cos, sin = freqs_cis
+    cos = cos[None, :, None, :].to(x.device)
+    sin = sin[None, :, None, :].to(x.device)
 
-    # 把最后一维 D 拆成 (..., D//2, 2) -> 实部/虚部
-    x_real, x_imag = x.reshape(*x.shape[:-1], -1, 2).unbind(-1)  # [B, S, H, D//2]
+    # 使用 reshape 而不是 view，并直接使用 x.size(i)
+    x_reshaped = x.reshape(x.size(0),-1, x.size(2), x.size(3) // 2, 2)
+    x_real, x_imag = x_reshaped.unbind(-1)
 
-    # 旋转
     out_real = x_real * cos - x_imag * sin
     out_imag = x_real * sin + x_imag * cos
-    out = torch.stack([out_real, out_imag], dim=-1).flatten(3)   # [B, S, H, D]
-
-    return out
+    
+    # 使用 reshape 恢复原始形状
+    out = torch.stack([out_real, out_imag], dim=-1)
+    return out.reshape(x.size(0), -1, x.size(2), x.size(3))
 
 class QwenEmbedRopeReal(nn.Module):
     def __init__(self, theta: int, axes_dim: List[int], scale_rope=False):
@@ -159,7 +160,6 @@ def __call__patch(
         raise ValueError("QwenDoubleStreamAttnProcessor2_0 requires encoder_hidden_states (text stream)")
 
     seq_txt = encoder_hidden_states.size(1)
-
     # Compute QKV for image stream (sample projections)
     img_query = attn.to_q(hidden_states)
     img_key = attn.to_k(hidden_states)
@@ -192,10 +192,10 @@ def __call__patch(
     # Apply RoPE
     if image_rotary_emb is not None:
         img_freqs, txt_freqs = image_rotary_emb
-        img_query = apply_rotary_emb_qwen(img_query, img_freqs, use_real=False)
-        img_key = apply_rotary_emb_qwen(img_key, img_freqs, use_real=False)
-        txt_query = apply_rotary_emb_qwen(txt_query, txt_freqs, use_real=False)
-        txt_key = apply_rotary_emb_qwen(txt_key, txt_freqs, use_real=False)
+        img_query = apply_rotary_emb_qwen(img_query, img_freqs, use_real=True)
+        img_key = apply_rotary_emb_qwen(img_key, img_freqs, use_real=True)
+        txt_query = apply_rotary_emb_qwen(txt_query, txt_freqs, use_real=True)
+        txt_key = apply_rotary_emb_qwen(txt_key, txt_freqs, use_real=True)
 
     # Concatenate for joint attention
     # Order: [text, image]
