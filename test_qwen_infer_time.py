@@ -1,7 +1,11 @@
 import torch
 import time
+from qwen_inject import monkey_patch_qwen_rope
+monkey_patch_qwen_rope()
+
 from diffusers import DiffusionPipeline
 from typing import Dict, Any
+from modelscope import DiffusionPipeline
 
 def _gen_dummy_inp_and_dyn_shapes_qwen(backbone, min_bs=1, opt_bs=1):
     cls = backbone.__class__
@@ -12,7 +16,7 @@ def _gen_dummy_inp_and_dyn_shapes_qwen(backbone, min_bs=1, opt_bs=1):
     latent_dim = cfg.in_channels  # 64
     
     # Typical text sequence lengths observed in examples
-    text_seq_len_min = 20
+    text_seq_len_min = 25
     text_seq_len_opt = 25
     joint_attention_dim = cfg.joint_attention_dim  # 3584
     img_shapes = (2, 4096, 64)  # (frame, height, width) for a single image
@@ -38,7 +42,7 @@ def test_transformer_performance():
     
     # 加载模型
     model_path = "Qwen/Qwen-Image"
-    torch_dtype = torch.float16  # 使用半精度以节省显存和加速
+    torch_dtype = torch.bfloat16  # 使用半精度以节省显存和加速
     
     print("Loading model...")
     pipeline = DiffusionPipeline.from_pretrained(
@@ -59,9 +63,9 @@ def test_transformer_performance():
     # 预热
     print("Warming up...")
     with torch.no_grad():
-        with torch.autocast(device_type='cuda', dtype=torch.float16):
-            for _ in range(3):
-                _ = transformer(**dummy_input)
+        # with torch.autocast(device_type='cuda', dtype=torch.float16):
+        for _ in range(3):
+            _ = transformer(**dummy_input)
     
     # 同步 CUDA 操作
     torch.cuda.synchronize()
@@ -72,20 +76,20 @@ def test_transformer_performance():
     timings = []
     
     with torch.no_grad():
-        with torch.autocast(device_type='cuda', dtype=torch.float16):
-            for i in range(num_runs):
-                start_time = time.time()
-                
-                # 执行推理
-                output = transformer(**dummy_input)
-                
-                # 同步 CUDA 操作
-                torch.cuda.synchronize()
-                
-                end_time = time.time()
-                timings.append((end_time - start_time) * 1000)  # 转换为毫秒
-                
-                print(f"Run {i+1}/{num_runs}: {timings[-1]:.2f} ms")
+        # with torch.autocast(device_type='cuda', dtype=torch.float16):
+        for i in range(num_runs):
+            start_time = time.time()
+            
+            # 执行推理
+            output = transformer(**dummy_input)
+            
+            # 同步 CUDA 操作
+            torch.cuda.synchronize()
+            
+            end_time = time.time()
+            timings.append((end_time - start_time) * 1000)  # 转换为毫秒
+            
+            print(f"Run {i+1}/{num_runs}: {timings[-1]:.2f} ms")
     
     # 计算统计信息
     avg_time = sum(timings) / len(timings)
